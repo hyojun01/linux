@@ -1,0 +1,10 @@
+&fpga_axi {
+        /delete-node/ dma@7c420000;
+        /delete-node/ mwipcore@43c00000;
+
+        cf-ad9361-dds-core-lpc@79024000 {
+                /delete-property/ dmas;
+                /delete-property/ dma-names;
+                /delete-property/ adi,axi-interpolation-core-available;
+        };
+};

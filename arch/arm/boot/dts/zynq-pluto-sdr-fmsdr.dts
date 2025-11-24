@@ -1,0 +1,3 @@
+/dts-v1/;
+#include "zynq-pluto-sdr.dts"
+#include "zynq-pluto-sdr-fmsdr.dtsi"

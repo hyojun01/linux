@@ -1,0 +1,8 @@
+/dts-v1/;
+#include "zynq-pluto-sdr-revc.dts"
+#include "zynq-pluto-sdr-fmsdr.dtsi"
+
+&amba {
+        /delete-node/ axi-tdd-0@7C440000;
+        /delete-node/ iio_axi_tdd_0@0;
+};
