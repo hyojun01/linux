@@ -1,0 +1,12 @@
+/*
+ * ZYNQ Pluto RTE (Z7010/AD9363) - hyojun
+*/
+
+/dts-v1/;
+#include "zynq-pluto-sdr-revc.dts"
+#include "zynq-pluto-rte.dtsi"
+
+&amba {
+    /delete-node/ axi-tdd-0@7C440000;
+    /delete-node/ iio_axi_tdd_0@0;
+};

@@ -1,0 +1,26 @@
+/*
+ * ZYNQ Pluto RTE (Z7010/AD9363) - hyojun
+*/
+
+&fpga_axi {
+    /delete-node/ dma@7c400000;
+    /delete-node/ dma@7c420000;
+    /delete-node/ mwipcore@43c00000;
+
+    cf-ad9361-lpc@79020000 {
+        /delete-property/ dmas;
+        /delete-property/ dma-names;
+        /delete-property/ adi,axi-decimation-core-available;
+    };
+
+    cf-ad9361-dds-core-lpc@79024000 {
+        /delete-property/ dmas;
+        /delete-property/ dma-names;
+        /delete-property/ adi,axi-interpolation-core-available;
+    };
+    
+    rte_dut: mwipcore@7c400000 {
+        compatible = "mathworks,mwipcore-axi4lite-v1.00";
+        reg = <0x7c400000 0x10000>;
+    };
+};
