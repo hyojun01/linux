@@ -1,0 +1,7 @@
+/*
+ * ZYNQ Pluto SDR (Z7010/AD9364) mathworks custom reference design
+*/
+
+/dts-v1/;
+#include "zynq-pluto-sdr-revb.dts"
+#include "zynq-pluto-mathworks.dtsi"
