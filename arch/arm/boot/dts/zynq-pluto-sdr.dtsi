@@ -260,15 +260,15 @@
 		adi,tx-attenuation-mdB = <10000>;
 		adi,tx-lo-powerdown-managed-enable;
 
-		adi,rf-rx-bandwidth-hz = <18000000>;
-		adi,rf-tx-bandwidth-hz = <18000000>;
-		adi,rx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+		adi,rf-rx-bandwidth-hz = <2000000>;
+		adi,rf-tx-bandwidth-hz = <2000000>;
+		adi,rx-synthesizer-frequency-hz = /bits/ 64 <2450000000>;
 		adi,tx-synthesizer-frequency-hz = /bits/ 64 <2450000000>;
 
 		/*				BBPLL     ADC        R2CLK     R1CLK    CLKRF    RSAMPL  */
-		adi,rx-path-clock-frequencies = <983040000 245760000 122880000 61440000 30720000 30720000>;
+		adi,rx-path-clock-frequencies = <983040000 30720000 15360000 7680000 3840000 3840000>;
 		/*				BBPLL     DAC        T2CLK     T1CLK    CLKTF    TSAMPL  */
-		adi,tx-path-clock-frequencies = <983040000 122880000 122880000 61440000 30720000 30720000>;
+		adi,tx-path-clock-frequencies = <983040000 30720000 15360000 7680000 3840000 3840000>;
 
 		/* Gain Control */
 
