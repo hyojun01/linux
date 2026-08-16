@@ -16,6 +16,7 @@
 #include <linux/platform_device.h>
 #include <linux/errno.h>
 #include <linux/types.h>
+#include <linux/atomic.h>
 #include <linux/init.h>
 #include <linux/debugfs.h>
 #include <linux/of.h>
@@ -64,6 +65,8 @@ struct mathworks_ip_ops {
 	void (*get_devname) (struct mathworks_ip_info *thisIpCore, char *devname);
 	int	(*get_param) (struct mathworks_ip_info *thisIpCore, void *arg);
 	struct file_operations *fops;
+	bool deny_dma_mmap;
+	bool exclusive_open;
 };
 
 /* Struct types */
@@ -77,6 +80,7 @@ struct mathworks_ip_info {
 	dev_t 			        dev_id;
 	int 			        irq;
 	int				nirq;
+	atomic_t			open_exclusive;
 	struct fasync_struct 	    	*asyncq;
 	struct module 			*module;
 	/*

@@ -58,6 +58,14 @@ static struct mathworks_ip_ops mathworks_ipcore_ops = {
 	.fops = &mathworks_ip_common_fops,
 };
 
+static struct mathworks_ip_ops mathworks_ipcore_axi4lite_ops = {
+	.get_devname = mathworks_ipcore_get_devname,
+	.get_param = NULL,
+	.fops = &mathworks_ip_common_fops,
+	.deny_dma_mmap = true,
+	.exclusive_open = true,
+};
+
 /*
  * @brief mathworks_ipcore_of_probe
  */
@@ -87,10 +95,13 @@ static int mathworks_ipcore_of_probe(struct platform_device *op)
 			ops = mw_stream_channel_get_ops();
 			break;
 		case MWDEV_MODE_SUBDEV:
-		case MWDEV_MODE_NONE:
-		default:
 			ops = &mathworks_ipcore_ops;
 			break;
+		case MWDEV_MODE_NONE:
+			ops = &mathworks_ipcore_axi4lite_ops;
+			break;
+		default:
+			return -EINVAL;
 
 	}
 
