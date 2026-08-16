@@ -1,0 +1,17 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * ZYNQ Pluto RTE (Z7010/AD9364) mathworks custom reference design
+ */
+
+/dts-v1/;
+#include "zynq-pluto-sdr-revc.dts"
+#include "zynq-pluto-rte.dtsi"
+
+&amba {
+	/delete-node/ axi-tdd-0@7C440000;
+	/delete-node/ iio_axi_tdd_0@0;
+};
+
+&adc0_ad9364 {
+	/delete-property/ adi,2rx-2tx-mode-enable;
+};
