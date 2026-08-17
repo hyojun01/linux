@@ -17,6 +17,7 @@
 		/delete-property/ dmas;
 		/delete-property/ dma-names;
 		/delete-property/ adi,axi-interpolation-core-available;
+		adi,axi-dds-preserve-data-select;
 	};
 
 	mwipcore@43c00000 {
@@ -26,7 +27,7 @@
 	};
 };
 
-/* Monostatic RTE requires the RX and TX synthesizers to start at one LO. */
 &adc0_ad9364 {
-	adi,tx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+	adi,gc-rx1-mode = <0>;
+	adi,rx1-manual-gain-db = <50>;
 };
