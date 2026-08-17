@@ -4952,6 +4952,8 @@ static int ad9361_setup(struct ad9361_rf_phy *phy)
 	struct ad9361_phy_platform_data *pd = phy->pdata;
 	u32 real_rx_bandwidth, real_tx_bandwidth;
 	int ret;
+	struct rf_rx_gain rx_gain = {0};
+	s32 initial_rx_gain_db;
 
 	pd->rf_rx_bandwidth_Hz = ad9361_validate_rf_bw(phy, pd->rf_rx_bandwidth_Hz);
 	pd->rf_tx_bandwidth_Hz = ad9361_validate_rf_bw(phy, pd->rf_tx_bandwidth_Hz);
@@ -5197,6 +5199,16 @@ static int ad9361_setup(struct ad9361_rf_phy *phy)
 		return ret;
 
 	ad9361_pp_port_setup(phy, true);
+
+	if (dev->of_node && !of_property_read_s32(dev->of_node, "adi,rx1-manual-gain-db", &initial_rx_gain_db)) {
+		rx_gain.gain_db = initial_rx_gain_db;
+
+		ret = ad9361_set_rx_gain(phy, RX_1, &rx_gain);
+		if (ret < 0) {
+			dev_err(dev, "Failed to set initial RX1 gain to %d dB\n", initial_rx_gain_db);
+			return ret;
+		}
+	}
 
 	ret = ad9361_set_ensm_mode(phy, pd->fdd, pd->ensm_pin_ctrl);
 	if (ret < 0)
