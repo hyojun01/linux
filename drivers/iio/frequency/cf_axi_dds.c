@@ -2456,7 +2456,8 @@ static int cf_axi_dds_probe(struct platform_device *pdev)
 	if (info && !info->rate_format_skip_en)
 		dds_write(st, ADI_REG_CNTRL_2, ctrl_2);
 
-	cf_axi_dds_datasel(st, -1, DATA_SEL_DDS);
+	if (!of_property_read_bool(np, "adi,axi-dds-preserve-data-select"))
+		cf_axi_dds_datasel(st, -1, DATA_SEL_DDS);
 
 	if (!st->dp_disable) {
 		u32 scale, frequency, phase, i, skip_attrib = 0;
