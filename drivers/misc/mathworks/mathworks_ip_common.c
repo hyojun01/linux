@@ -66,6 +66,9 @@ static int mathworks_ip_open(struct inode *inode, struct file *fp)
 {
     struct mathworks_ip_info *thisIpcore;
     thisIpcore = container_of(inode->i_cdev, struct mathworks_ip_info, cdev);
+	if (thisIpcore->ops->exclusive_open &&
+	    atomic_cmpxchg(&thisIpcore->open_exclusive, 0, 1) != 0)
+		return -EBUSY;
     fp->private_data = thisIpcore;
     
     return 0;
@@ -73,8 +76,12 @@ static int mathworks_ip_open(struct inode *inode, struct file *fp)
 
 static int mathworks_ip_close(struct inode *inode, struct file *fp)
 {
-    mathworks_ip_fasync_impl(-1, fp, 0);
-    return 0;
+	struct mathworks_ip_info *thisIpcore = fp->private_data;
+
+	mathworks_ip_fasync_impl(-1, fp, 0);
+	if (thisIpcore->ops->exclusive_open)
+		atomic_set_release(&thisIpcore->open_exclusive, 0);
+	return 0;
 }
 
 static int mathworks_ip_dma_alloc(struct mathworks_ip_info *thisIpcore, size_t size) {
@@ -224,23 +231,9 @@ static void mathworks_ip_mmap_close(struct vm_area_struct *vma)
 }
 
 
-static vm_fault_t mathworks_ip_mmap_fault(struct vm_fault *vmf)
-{
-    struct vm_area_struct *vma = vmf->vma;
-    struct mathworks_ip_info * thisIpcore = vma->vm_private_data;
-    struct page *thisPage;
-    unsigned long offset;
-    offset = (vmf->pgoff - vma->vm_pgoff) << PAGE_SHIFT;
-    thisPage = virt_to_page(thisIpcore->mem->start + offset);
-    get_page(thisPage);
-    vmf->page = thisPage;
-    return 0;
-}
-
 static struct vm_operations_struct mathworks_ip_mmap_ops = {
     .open   = mathworks_ip_mmap_open,
     .close  = mathworks_ip_mmap_close,
-    .fault = mathworks_ip_mmap_fault,
 }; 
 
 static struct vm_operations_struct mathworks_ip_mmap_dma_ops = {
@@ -252,6 +245,7 @@ static int mathworks_ip_mmap(struct file *fp, struct vm_area_struct *vma)
 {
     struct mathworks_ip_info *thisIpcore = fp->private_data;
     size_t	size = vma->vm_end - vma->vm_start;
+	resource_size_t reg_size;
 	int status = 0;
 	vma->vm_private_data = thisIpcore;
 	
@@ -259,11 +253,13 @@ static int mathworks_ip_mmap(struct file *fp, struct vm_area_struct *vma)
  
 	switch(vma->vm_pgoff) {
 		case 0: 
-            if (!thisIpcore->mem) {
-        		return -ENOMEM;
-        	}
+			if (!thisIpcore->mem)
+				return -ENODEV;
+			reg_size = resource_size(thisIpcore->mem);
+			if (!size || size > reg_size)
+				return -EINVAL;
 			/* mmap the MMIO base address */
-			vma->vm_flags |= VM_IO | VM_DONTDUMP | VM_DONTDUMP; // may be redundant with call to remap_pfn_range below
+			vma->vm_flags |= VM_IO | VM_DONTEXPAND | VM_DONTDUMP;
 			vma->vm_page_prot = pgprot_noncached(vma->vm_page_prot);
 			if (remap_pfn_range(vma, vma->vm_start,
 					thisIpcore->mem->start >> PAGE_SHIFT,
@@ -275,6 +271,8 @@ static int mathworks_ip_mmap(struct file *fp, struct vm_area_struct *vma)
 			vma->vm_ops = &mathworks_ip_mmap_ops;
 			break;
 		default:
+			if (thisIpcore->ops->deny_dma_mmap)
+				return -EINVAL;
 			/* mmap DMA region */
 			status = mathworks_ip_dma_alloc(thisIpcore, size);
 			if (status != 0)
@@ -341,12 +339,9 @@ static void mathworks_ip_remove_cdev(void *opaque){
 	struct mathworks_ip_info *thisIpcore = opaque;
 
 	sysfs_remove_file(&thisIpcore->dev->kobj, &dev_attr_fpga_irq_0.attr);
-	if(&thisIpcore->cdev)
-	{
-		dev_info(thisIpcore->dev, "Destroy character dev\n");
-		device_destroy(mathworks_ip_class, thisIpcore->dev_id);
-		cdev_del(&thisIpcore->cdev);
-	}
+	dev_info(thisIpcore->dev, "Destroy character dev\n");
+	device_destroy(mathworks_ip_class, thisIpcore->dev_id);
+	cdev_del(&thisIpcore->cdev);
 
 	if (thisIpcore->dev_info){
 		thisIpcore->dev_info->devcnt--;
@@ -447,7 +442,7 @@ struct mathworks_ip_info *devm_mathworks_ip_of_init(
 	ipDev->dev = &pdev->dev;
 	ipDev->name = pdev->dev.of_node->name;
 	/* Check for IRQ first, we may have to defer */
-	ipDev->irq = platform_get_irq(pdev, 0);
+	ipDev->irq = platform_get_irq_optional(pdev, 0);
 	if (ipDev->irq < 0) {
 		switch (ipDev->irq){
 			case -EPROBE_DEFER:
@@ -465,12 +460,14 @@ struct mathworks_ip_info *devm_mathworks_ip_of_init(
 		/* capture the number of irqs */
 		ipDev->nirq = 1;
 		do {
-			status = platform_get_irq(pdev, ipDev->nirq);
+			status = platform_get_irq_optional(pdev, ipDev->nirq);
 			if (status > 0){
 				if (status == ipDev->irq + ipDev->nirq)
 					ipDev->nirq++;
-				else
+				else {
 					dev_warn(&pdev->dev, "Non-sequential IRQs are not supported\n");
+					break;
+				}
 			}
 		} while(status > 0);
 	}
@@ -507,6 +504,7 @@ int devm_mathworks_ip_register(struct mathworks_ip_info *thisIpcore){
 	int i;
 	int irq_idx;
 
+	atomic_set(&thisIpcore->open_exclusive, 0);
 	status = mathworks_ip_setup_cdev(thisIpcore);
 	if(status)
 	{
