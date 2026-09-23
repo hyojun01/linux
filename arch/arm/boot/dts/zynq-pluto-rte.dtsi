@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * ZYNQ Pluto RTE (Z7010/AD9364) mathworks custom reference design
+ */
+
+&fpga_axi {
+	/delete-node/ dma@7c400000;
+	/delete-node/ dma@7c420000;
+    
+	cf-ad9361-lpc@79020000 {
+		/delete-property/ dmas;
+		/delete-property/ dma-names;
+		/delete-property/ adi,axi-decimation-core-available;
+    };
+
+	cf-ad9361-dds-core-lpc@79024000 {
+		/delete-property/ dmas;
+        /delete-property/ dma-names;
+		/delete-property/ adi,axi-interpolation-core-available;
+		adi,axi-dds-preserve-data-select;
+    };
+
+	mwipcore@43c00000 {
+		compatible = "mathworks,mwipcore-axi4lite-v1.00";
+		reg = <0x43c00000 0x10000>;
+		status = "okay";
+    };
+};
+
+&adc0_ad9364 {
+	adi,rf-rx-bandwidth-hz = <30000000>;
+	adi,rf-tx-bandwidth-hz = <30000000>;
+
+	/* Monostatic RTE requires the RX and TX synthesizers to start at one LO. */
+	adi,rx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+	adi,tx-synthesizer-frequency-hz = /bits/ 64 <2400000000>;
+
+	/*                              BBPLL     ADC        R2CLK     R1CLK    CLKRF    RSAMPL */
+	adi,rx-path-clock-frequencies = <983040000 491520000 245760000 122880000 61440000 61440000>;
+	/*                              BBPLL     DAC        T2CLK     T1CLK    CLKTF    TSAMPL */
+	adi,tx-path-clock-frequencies = <983040000 245760000 122880000 61440000 61440000 61440000>;
+
+	adi,gc-rx1-mode = <0>;
+	adi,rx1-manual-gain-db = <50>;
+};
