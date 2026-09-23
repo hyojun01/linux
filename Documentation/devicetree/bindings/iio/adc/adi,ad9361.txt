@@ -172,6 +172,7 @@ Gain Control
 	- adi,gc-max-dig-gain:	This attribute equals the maximum allowable
 		digital gain, and applies to all gain control modes.
 		See register 0x100, bits [D4:D0].
+	- adi,rx1-manual-gain-db: This attribute sets the manual rf gain
 
 Gain MGC Control
 	- adi,mgc-dec-gain-step: This attribute applies if the CTRL_IN signals
